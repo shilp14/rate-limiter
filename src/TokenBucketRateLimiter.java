@@ -1,5 +1,8 @@
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public class TokenBucketRateLimiter implements IRateLimiter {
 
@@ -13,8 +16,10 @@ public class TokenBucketRateLimiter implements IRateLimiter {
      }
 
      public boolean allow(String userId){
-        Bucket bucket = rateLimiterUserMap.computeIfAbsent(userId, k ->new Bucket(refillRateInS, capacity));
-         return bucket.allow();
+
+             Bucket bucket = rateLimiterUserMap.computeIfAbsent(userId, k -> new Bucket(refillRateInS, capacity));
+             return bucket.allow();
+
      }
 
 }

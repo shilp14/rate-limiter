@@ -1,16 +1,17 @@
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class Bucket {
 
     private long refillRateInS;
     private long capacity;
-    private long tokens;
+    private AtomicLong tokens;
     private long lastRefillTimestamp;
 
     public Bucket(long refillRateInS, long capacity){
         this.capacity = capacity;
         this.refillRateInS = refillRateInS;
-        this.tokens = capacity;
+        this.tokens = new AtomicLong(capacity);
         this.lastRefillTimestamp = System.currentTimeMillis();
     }
 
@@ -19,20 +20,23 @@ public class Bucket {
         long elapsedTime = (currentTimestamp - lastRefillTimestamp)/1000;
         long tokensToAdd = elapsedTime * refillRateInS;
         if(tokensToAdd>0) {
-            tokens = Math.min(capacity, tokens + tokensToAdd);
+            long newTokens = Math.min(capacity, tokens.get() + tokensToAdd);
+            tokens.set(newTokens);
             lastRefillTimestamp = currentTimestamp;
         }
     }
 
-    public synchronized boolean allow(){
+    public  boolean allow() {
         refill();
-        if(tokens > 0){
-            tokens --;
-            return true;
+        while (true) {
+            long currentToken = tokens.get();
+            if (currentToken <= 0)
+                return false;
+            if (tokens.compareAndSet(currentToken, currentToken - 1)) {
+                return true;
+            }
         }
-        return  false;
+
+
     }
-
-
-
 }
